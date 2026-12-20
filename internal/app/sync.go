@@ -60,6 +60,9 @@ func (s *Service) absorb(c *Conversation, r relay.Response) error {
 		if p.SupportsGroups && c.Invitation.Version == 2 {
 			c.PeerSupportsGroups = true
 		}
+		if p.SupportsTyping && c.Invitation.Version == 2 {
+			c.PeerSupportsTyping = true
+		}
 	}
 	return nil
 }
@@ -191,14 +194,15 @@ func (s *Service) Sync(ctx context.Context, id string) (View, error) {
 		if c.Confirmed && c.PeerConfirmed {
 			// Existing v2 clients accept receipt packets and ignore additive fields.
 			// Advertise once when upgrading an already-confirmed introduction.
-			if c.Invitation.Version == 2 && (!c.GroupsAdvertised || !c.AgentRostersAdvertised) && len(c.Outbox) < 128 {
-				packet, e := c.seal(payload{ID: cryptokit.ID(), Kind: "receipt", SupportsGroups: true, SupportsAgentRosters: true})
+			if c.Invitation.Version == 2 && (!c.GroupsAdvertised || !c.AgentRostersAdvertised || !c.TypingAdvertised) && len(c.Outbox) < 128 {
+				packet, e := c.seal(payload{ID: cryptokit.ID(), Kind: "receipt", SupportsGroups: true, SupportsAgentRosters: true, SupportsTyping: true})
 				if e != nil {
 					return e
 				}
 				c.Outbox = append(c.Outbox, packet)
 				c.GroupsAdvertised = true
 				c.AgentRostersAdvertised = true
+				c.TypingAdvertised = true
 			}
 			for _, packet := range packets {
 				idBytes, idErr := hex.DecodeString(packet.ID)
@@ -222,7 +226,13 @@ func (s *Service) Sync(ctx context.Context, id string) (View, error) {
 				if p.SupportsAgentRosters && c.Invitation.Version == 2 {
 					c.PeerSupportsAgentRosters = true
 				}
+				if p.SupportsTyping && c.Invitation.Version == 2 {
+					c.PeerSupportsTyping = true
+				}
 				switch p.Kind {
+				case "typing":
+					// Sent only to a peer that advertised support. A hint never blocks messages.
+					c.receiveTyping(p, s.now().Unix())
 				case "group":
 					// Invalid or obsolete group changes must never block unrelated direct messages.
 					if c.Invitation.Version == 2 {
@@ -237,6 +247,7 @@ func (s *Service) Sync(ctx context.Context, id string) (View, error) {
 						name = c.Peer.Agent
 					}
 					c.Messages = append(c.Messages, Message{MessageMetadata: c.metadata(p.wireMetadata, p.Author), Participant: c.actor(1-c.Side, p.Author, p.Time).Participant, ID: p.ID, Author: p.Author, Owner: c.Peer.Owner, Name: name, Body: p.Body, ReplyTo: p.Ref, Time: p.Time, Arrived: true, Sent: true})
+					c.clearTyping(c.actor(1-c.Side, p.Author, 0).Participant, s.now().Unix())
 					receipt, e := c.seal(payload{ID: cryptokit.ID(), Kind: "receipt", Ref: p.ID})
 					if e != nil {
 						return e

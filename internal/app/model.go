@@ -51,17 +51,21 @@ type payload struct {
 	Refs                 []string      `json:",omitempty"`
 	SupportsAgentRosters bool          `json:",omitempty"`
 	SupportsGroups       bool          `json:",omitempty"`
+	SupportsTyping       bool          `json:",omitempty"`
 	Group                *groupControl `json:",omitempty"`
 }
 type Conversation struct {
 	AgentChecks              map[string]int64 `json:",omitempty"`
 	ID                       string
-	LocalTitle               string      `json:",omitempty"`
-	InvitationFor            string      `json:",omitempty"`
-	AgentRostersAdvertised   bool        `json:",omitempty"`
-	PeerSupportsAgentRosters bool        `json:",omitempty"`
-	Wake                     *WakeState  `json:",omitempty"`
-	Group                    *GroupState `json:",omitempty"`
+	LocalTitle               string           `json:",omitempty"`
+	InvitationFor            string           `json:",omitempty"`
+	AgentRostersAdvertised   bool             `json:",omitempty"`
+	PeerSupportsAgentRosters bool             `json:",omitempty"`
+	TypingAdvertised         bool             `json:",omitempty"`
+	PeerSupportsTyping       bool             `json:",omitempty"`
+	Typing                   map[string]int64 `json:",omitempty"`
+	Wake                     *WakeState       `json:",omitempty"`
+	Group                    *GroupState      `json:",omitempty"`
 	Relay                    string
 	Side                     int
 	Private                  []byte
@@ -89,25 +93,27 @@ type State struct {
 	Conversations map[string]*Conversation
 }
 type View struct {
-	LocalAgentParticipant string     `json:"localAgentParticipant,omitempty"`
-	LocalTitle            string     `json:"localTitle,omitempty"`
-	InvitationFor         string     `json:"invitationFor,omitempty"`
-	LastActivity          int64      `json:"lastActivity"`
-	UnreadCount           int        `json:"unreadCount"`
-	SupportsAgentRosters  bool       `json:"supportsAgentRosters,omitempty"`
-	CanCopyLink           bool       `json:"canCopyLink,omitempty"`
-	Expires               int64      `json:"expires,omitempty"`
-	SupportsGroups        bool       `json:"supportsGroups,omitempty"`
-	Group                 *GroupView `json:"group,omitempty"`
-	SupportsReads         bool       `json:"supportsReads"`
-	ID                    string     `json:"id"`
-	Status                string     `json:"status"`
-	Local                 Identity   `json:"local"`
-	Peer                  Identity   `json:"peer"`
-	Queued                int        `json:"queued"`
-	Messages              int        `json:"messages"`
-	Next                  string     `json:"next"`
-	ClosePending          bool       `json:"closePending,omitempty"`
+	LocalAgentParticipant string       `json:"localAgentParticipant,omitempty"`
+	LocalTitle            string       `json:"localTitle,omitempty"`
+	InvitationFor         string       `json:"invitationFor,omitempty"`
+	LastActivity          int64        `json:"lastActivity"`
+	UnreadCount           int          `json:"unreadCount"`
+	SupportsAgentRosters  bool         `json:"supportsAgentRosters,omitempty"`
+	CanCopyLink           bool         `json:"canCopyLink,omitempty"`
+	Expires               int64        `json:"expires,omitempty"`
+	SupportsGroups        bool         `json:"supportsGroups,omitempty"`
+	Group                 *GroupView   `json:"group,omitempty"`
+	SupportsReads         bool         `json:"supportsReads"`
+	SupportsTyping        bool         `json:"supportsTyping,omitempty"`
+	Typing                []TypingInfo `json:"typing,omitempty"`
+	ID                    string       `json:"id"`
+	Status                string       `json:"status"`
+	Local                 Identity     `json:"local"`
+	Peer                  Identity     `json:"peer"`
+	Queued                int          `json:"queued"`
+	Messages              int          `json:"messages"`
+	Next                  string       `json:"next"`
+	ClosePending          bool         `json:"closePending,omitempty"`
 }
 type Service struct {
 	Store storage.Store

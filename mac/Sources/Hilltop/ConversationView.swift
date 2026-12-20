@@ -75,6 +75,7 @@ struct MessageList: View {
                                      focusedRoot: focusedRoot, openExchange: openExchange,
                                      statusIDs: statusIDs, bubbleFrame: tracking ? bubbleFrame : nil)
                     }
+                    if let chat, !(chat.typing ?? []).isEmpty { TypingRow(chat: chat) }
                     Color.clear.frame(height: 1).id("bottom")
                         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
                             bottomFrame = frame
@@ -186,6 +187,38 @@ struct MessageList: View {
         tracker.covered = covered || model.readingCovered
         model.reportReading(tracker.snapshot(chat: chat.id, noticeFrame: model.notice == nil ? .zero : model.noticeFrame,
                                              overlays: [jumpFrame]))
+    }
+}
+
+/// A peer said a reply is coming. The row checks the clock itself, so a signal that runs out
+/// disappears without another report from the helper.
+struct TypingRow: View {
+    let chat: ChatView
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.4)) { context in
+            let live = chat.liveTyping(at: context.date)
+            if !live.isEmpty {
+                let step = reduceMotion ? -1 : Int(context.date.timeIntervalSinceReferenceDate / 0.4) % 3
+                HStack(spacing: 6) {
+                    Text(Presentation.typingNames(live))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    HStack(spacing: 3) {
+                        ForEach(0..<3, id: \.self) { i in
+                            Circle()
+                                .fill(Color.secondary)
+                                .frame(width: 5, height: 5)
+                                .opacity(step == i ? 1 : 0.4)
+                        }
+                    }
+                }
+                .padding(.leading, 2)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Presentation.typingLabel(live))
+            }
+        }
     }
 }
 
@@ -578,7 +611,16 @@ struct ConversationView: View {
             ProgressView("Opening conversation…").frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if model.messages.isEmpty {
             if chat.phase == .connected {
-                ConnectedEmptyState(chat: chat)
+                VStack(spacing: 0) {
+                    ConnectedEmptyState(chat: chat)
+                    // A first reply can be on its way before any message exists.
+                    if !(chat.typing ?? []).isEmpty {
+                        TypingRow(chat: chat)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 20)
+                            .padding(.bottom, 16)
+                    }
+                }
             } else {
                 VStack(spacing: 12) {
                     Spacer(minLength: 16)

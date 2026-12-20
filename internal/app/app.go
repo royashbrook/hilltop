@@ -117,6 +117,10 @@ func (s *Service) view(c *Conversation) View {
 	if c.Confirmed && c.PeerConfirmed {
 		v.Status = "connected"
 		v.Next = "Send as user or agent; sync to receive messages and arrival receipts."
+		v.SupportsTyping = c.Invitation.Version == 2 && !c.Closed && c.PeerSupportsTyping
+		if live := c.typing(s.now().Unix()); len(live) > 0 {
+			v.Typing = live
+		}
 	}
 	if c.Closed {
 		v.Status = "disconnected"
@@ -384,11 +388,12 @@ func (s *Service) Confirm(ctx context.Context, id string, words []byte) (View, e
 			mismatch = true
 			return nil
 		}
-		p, e := c.seal(payload{ID: cryptokit.ID(), Kind: "confirm", SupportsAgentRosters: c.Invitation.Version == 2, SupportsGroups: c.Invitation.Version == 2})
+		p, e := c.seal(payload{ID: cryptokit.ID(), Kind: "confirm", SupportsAgentRosters: c.Invitation.Version == 2, SupportsGroups: c.Invitation.Version == 2, SupportsTyping: c.Invitation.Version == 2})
 		if e != nil {
 			return e
 		}
 		c.GroupsAdvertised = c.Invitation.Version == 2
+		c.TypingAdvertised = c.Invitation.Version == 2
 		c.AgentRostersAdvertised = c.Invitation.Version == 2
 		c.Confirmation = p.Data
 		c.Confirmed = true

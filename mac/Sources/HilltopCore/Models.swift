@@ -65,9 +65,36 @@ public struct ChatView: Codable, Equatable, Identifiable, Hashable, Sendable {
         self.group = group
     }
 
+    /// The other side can receive a typing signal. Absent on older helpers and older peers.
+    public var supportsTyping: Bool? = nil
+    /// Peer actors that said a reply is coming, as of the helper's last report.
+    public var typing: [TypingSignal]? = nil
+
+    /// Signals still alive at `now`. The helper reports only on a change, so the app
+    /// drops an expired signal itself.
+    public func liveTyping(at now: Date = Date()) -> [TypingSignal] {
+        guard phase == .connected else { return [] }
+        return (typing ?? []).filter { TimeInterval($0.until) > now.timeIntervalSince1970 }
+    }
+
     public var phase: ChatPhase { ChatPhase(rawValue: status) ?? .unknown }
     public var readsEnabled: Bool { supportsReads == true }
     public var isGroup: Bool { group != nil }
+}
+
+/// A peer person or agent that said a reply is coming. `until` is on this Mac's clock.
+public struct TypingSignal: Codable, Equatable, Hashable, Sendable {
+    public var participant: String
+    public var name: String
+    public var role: ReadRecord.Role
+    public var until: Int64
+
+    public init(participant: String, name: String, role: ReadRecord.Role, until: Int64) {
+        self.participant = participant
+        self.name = name
+        self.role = role
+        self.until = until
+    }
 }
 
 /// A project group's fixed membership as the helper reports it. The organizer introduced

@@ -139,3 +139,15 @@ public enum Disclosure {
          "Open Connection in the conversation and choose Disconnect. New messages stop on your side, even offline. It can't take back sent messages, erase the other person's history or stop work already underway."),
     ]
 }
+
+extension Presentation {
+    /// The names shown beside the dots, in the helper's order.
+    public static func typingNames(_ signals: [TypingSignal]) -> String {
+        signals.map(\.name).joined(separator: ", ")
+    }
+
+    /// What a screen reader says for the dots. No text of the reply exists yet.
+    public static func typingLabel(_ signals: [TypingSignal]) -> String {
+        signals.isEmpty ? "" : "\(typingNames(signals)) \(signals.count == 1 ? "is" : "are") writing a reply"
+    }
+}

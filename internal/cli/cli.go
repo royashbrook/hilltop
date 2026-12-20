@@ -65,6 +65,7 @@ Options may also follow a command or its conversation ID.
   send ID --as user|agent --file FILE|- [--reply-to MESSAGE_ID] [--participant ID]
                                           Queue a message; sync to deliver it
   read ID --as user|agent --file FILE|-    Mark exact IDs from a JSON array; --participant ID selects an agent
+  typing ID --as user|agent               Tell the peer a reply is coming; it expires by itself
   receipts ID                             Show arrival and separate actor reads
   history ID                              Read local history, including after disconnect
   disconnect ID                           End this conversation locally, even offline
@@ -262,7 +263,7 @@ func run(ctx context.Context, args []string, in io.Reader, out, errOut io.Writer
 		return 0
 	}
 	// Refuse command-specific typos rather than silently ignoring accepted global flags.
-	allowed := map[string]string{"listen": "file as participant", "conversation-info": "", "catch-up": "sync participant file", "reply": "file sync chat participant", "agreement": "file accept", "test-connection": "", "guest-setup": "owner agent file accept", "chat-label": "file", "agent-check": "participant", "wake": "action file", "check-mailbox": "", "group-create": "file", "group-join": "", "profile": "", "demo": "file", "init": "owner agent", "invite": "relay out ttl protocol agent link", "mailbox": "file", "read": "as file participant sync", "receipts": "", "invite-file": "out link", "preview": "file", "accept": "file agent", "words": "out", "confirm": "words-file", "send": "as file reply-to participant", "sync": "", "status": "", "history": "", "disconnect": "", "relay": "listen hosted sender-hashes-file out hash-out"}
+	allowed := map[string]string{"listen": "file as participant", "conversation-info": "", "catch-up": "sync participant file", "reply": "file sync chat participant", "agreement": "file accept", "test-connection": "", "guest-setup": "owner agent file accept", "chat-label": "file", "agent-check": "participant", "wake": "action file", "check-mailbox": "", "group-create": "file", "group-join": "", "profile": "", "demo": "file", "init": "owner agent", "invite": "relay out ttl protocol agent link", "mailbox": "file", "read": "as file participant sync", "typing": "as participant", "receipts": "", "invite-file": "out link", "preview": "file", "accept": "file agent", "words": "out", "confirm": "words-file", "send": "as file reply-to participant", "sync": "", "status": "", "history": "", "disconnect": "", "relay": "listen hosted sender-hashes-file out hash-out"}
 	permitted, ok := allowed[cmd]
 	if !ok {
 		return fail(errors.New("unknown command; use --help"))
@@ -281,7 +282,7 @@ func run(ctx context.Context, args []string, in io.Reader, out, errOut io.Writer
 			return fail(errors.New("option does not apply to this command; use --help"))
 		}
 	}
-	one := cmd == "conversation-info" || cmd == "reply" || cmd == "agreement" || cmd == "test-connection" || cmd == "chat-label" || cmd == "agent-check" || cmd == "wake" || cmd == "group-join" || cmd == "read" || cmd == "receipts" || cmd == "sync" || cmd == "words" || cmd == "confirm" || cmd == "send" || cmd == "history" || cmd == "disconnect" || cmd == "invite-file"
+	one := cmd == "conversation-info" || cmd == "reply" || cmd == "agreement" || cmd == "test-connection" || cmd == "chat-label" || cmd == "agent-check" || cmd == "wake" || cmd == "group-join" || cmd == "read" || cmd == "typing" || cmd == "receipts" || cmd == "sync" || cmd == "words" || cmd == "confirm" || cmd == "send" || cmd == "history" || cmd == "disconnect" || cmd == "invite-file"
 	if (one && len(pos) != 1) || (!one && cmd != "listen" && cmd != "status" && cmd != "catch-up" && cmd != "relay" && len(pos) != 0) || ((cmd == "listen" || cmd == "status" || cmd == "catch-up") && len(pos) > 1) {
 		return fail(errors.New("wrong number of arguments; use --help"))
 	}
@@ -485,6 +486,9 @@ func run(ctx context.Context, args []string, in io.Reader, out, errOut io.Writer
 				}
 			}
 		}
+	case "typing":
+		// Best effort: queued work syncs first, then the signal is sent or lost, never stored.
+		result, e = s.Typing(ctx, id, o.as, o.participant)
 	case "receipts":
 		result, e = s.Receipts(id)
 	case "profile":
