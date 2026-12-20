@@ -65,6 +65,6 @@ public struct LaunchOptions: Equatable, Sendable {
     /// Where drafts and view preferences live. Separate from the service's own files.
     public func uiStateDirectory(applicationSupport: URL) -> URL {
         if let state { return state.appendingPathComponent("mac-app", isDirectory: true) }
-        return applicationSupport.appendingPathComponent("Hilltop", isDirectory: true)
+        return applicationSupport.appendingPathComponent("Hilltop Family", isDirectory: true)
     }
 }

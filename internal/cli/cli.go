@@ -119,9 +119,9 @@ type options struct {
 func defaultState() string {
 	home, e := os.UserHomeDir()
 	if e != nil {
-		return ".hilltop"
+		return ".hilltop-family"
 	}
-	return filepath.Join(home, ".local", "state", "hilltop")
+	return filepath.Join(home, ".local", "state", "hilltop-family")
 }
 func emit(w io.Writer, value any, machine bool) error {
 	enc := json.NewEncoder(w)

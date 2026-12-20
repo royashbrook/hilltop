@@ -118,7 +118,7 @@ final class LaunchOptionsTests: XCTestCase {
 
     func testUIStateFollowsStateDirectory() {
         let support = URL(fileURLWithPath: "/Users/x/Library/Application Support")
-        XCTAssertEqual(LaunchOptions().uiStateDirectory(applicationSupport: support).lastPathComponent, "Hilltop")
+        XCTAssertEqual(LaunchOptions().uiStateDirectory(applicationSupport: support).lastPathComponent, "Hilltop Family")
         XCTAssertEqual(LaunchOptions(state: URL(fileURLWithPath: "/tmp/s")).uiStateDirectory(applicationSupport: support).path,
                        "/tmp/s/mac-app")
     }
