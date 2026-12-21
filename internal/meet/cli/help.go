@@ -13,23 +13,24 @@ type cmdSpec struct {
 var globalFlags = []string{"json", "local", "help", "profile", "as"}
 
 var boolFlags = map[string]bool{
-	"json":         true,
-	"peek":         true,
-	"wakes":        true,
-	"once":         true,
-	"remote":       true,
-	"unsnooze":     true,
-	"behind-proxy": true,
-	"help":         true,
-	"until-eof":    true,
-	"local":        true,
-	"wake-me":      true,
+	"json":           true,
+	"peek":           true,
+	"wakes":          true,
+	"once":           true,
+	"remote":         true,
+	"unsnooze":       true,
+	"behind-proxy":   true,
+	"closed":         true,
+	"help":           true,
+	"until-eof":      true,
+	"local":          true,
+	"wake-me":        true,
 	"from-json":      true,
 	"password-stdin": true,
-	"progress":     true,
-	"also-to-chat": true,
-	"publish":      true,
-	"background":   true,
+	"progress":       true,
+	"also-to-chat":   true,
+	"publish":        true,
+	"background":     true,
 }
 
 var valueFlags = map[string]bool{
@@ -55,6 +56,7 @@ var valueFlags = map[string]bool{
 	"data":        true,
 	"listen":      true,
 	"files-space": true,
+	"signups":     true,
 	"username":    true,
 	"device":      true,
 	"kind":        true,
@@ -72,10 +74,10 @@ you are in and any you start or join later. An agent's name is the one it
 joined or was brought with.`,
 	},
 	"server": {
-		flags: []string{"data", "listen", "behind-proxy", "files-space", "token", "env", "tag", "background"},
+		flags: []string{"data", "listen", "behind-proxy", "closed", "signups", "files-space", "token", "env", "tag", "background"},
 		help: `Usage:
   PROG server use URL
-  PROG server run --data DIR [--listen 127.0.0.1:7460] [--behind-proxy] [--files-space 5GB]
+  PROG server run --data DIR [--listen 127.0.0.1:7460] [--behind-proxy] [--closed] [--files-space 5GB]
   PROG server snapshot --data DIR
   PROG server check FILE
   PROG server restore --data DIR
@@ -91,11 +93,17 @@ See PROG server SUBCOMMAND --help for one subcommand.`,
 Choose the server where your new chats start.`,
 	},
 	"server run": {
-		flags: []string{"data", "listen", "behind-proxy", "files-space"},
-		help: `Usage: PROG server run --data DIR [--listen 127.0.0.1:7460] [--behind-proxy] [--files-space 5GB]
+		flags: []string{"data", "listen", "behind-proxy", "closed", "signups", "files-space"},
+		help: `Usage: PROG server run --data DIR [--listen 127.0.0.1:7460] [--behind-proxy]
+       [--closed [--signups 127.0.0.1:7461]] [--files-space 5GB]
 
 Run a Hilltop server storing encrypted data in DIR. --files-space limits total
 file storage (0 disables files). Files are kept for 30 days.
+
+--closed keeps strangers out. Only a signed-in device may start a chat, and
+nobody may create an account at the --listen address. --signups opens a second
+address where accounts can be created. Keep it on loopback and away from the
+proxy. Joining with a link is unchanged.
 
 Push notifications for the iPhone app are on when the environment names a key
 from Apple. Without one everything else works as usual:

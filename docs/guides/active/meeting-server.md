@@ -53,6 +53,32 @@ done
 
 Then open a link from a different network. If that is refused too, the flag is missing.
 
+## A server for people you know
+
+Anyone who has a server's address can start a chat or an account on it. Limits against abuse are all that hold a stranger back. To keep a server for your own people, add `--closed`:
+
+```sh
+hilltop server run --data /srv/hilltop --listen 127.0.0.1:7460 --behind-proxy --closed --signups 127.0.0.1:7461
+```
+
+- **Nobody can create an account through the proxy.** `--signups` opens a second address where accounts can be created. It must be a loopback address, and the server refuses to start with any other. Never proxy it, and leave `--signups` out except while you are adding someone. Without it, no account can be created at all.
+- **Only a signed-in device can start a chat.**
+- **Joining with a link is unchanged.** Anyone you invite gets in without an account. They can't start chats of their own here.
+
+To add someone, work on the server's own machine with a new private folder for each account, and give every command that same `--profile`:
+
+```sh
+set -e
+profile=$(mktemp -d)
+hilltop --profile "$profile" server use http://127.0.0.1:7461
+hilltop --profile "$profile" account create --from-json
+hilltop --profile "$profile" --json sign-out
+```
+
+Creating an account signs that folder in as the account's first device, and changing the password later doesn't sign it out. So sign it out while the second address is still up, and stop if any command fails. `sign-out` must print `"remote_revoked":true`. If it doesn't, the server hasn't heard yet: keep the folder and run `hilltop --profile "$profile" sync` until it has. Delete the folder only after that.
+
+The person then signs in from their own device at the public address and changes the password. Before they use the account, `hilltop devices` there must list only that device.
+
 ## What it holds
 
 The database holds sealed messages, sealed names, hashed credentials, and optional accounts with their active devices, password verifiers, sealed vaults, and short-lived QR pairing and email verification records. It holds no chat keys and no plaintext passwords. Unless a person opts in to email recovery, it holds no plaintext vault keys either; when they verify a recovery email, it stores a recovery copy of their vault key so a 6-digit email code can restore their chats. Whoever has it learns which seats share a chat, which devices and chats belong to an account, any verified recovery emails, sizes and times, and nothing that was said. All account, device, and recovery state lives in the same single `server.db` snapshot. Restores clear all pending email codes and reset tokens along with pairing sessions. They also clear read marks, which devices send again.

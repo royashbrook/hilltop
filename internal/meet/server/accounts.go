@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"crypto/sha256"
 	"database/sql"
 	"net/http"
@@ -935,6 +936,10 @@ func (d *DB) JoinAs(link string, r proto.JoinRequest, bearer string, now int64) 
 // --- HTTP handlers for accounts, devices, vault, pairing, claim & rotate ---
 
 func (s *Server) createAccount(w http.ResponseWriter, r *http.Request) {
+	if s.Closed && r.Context().Value(signupDoor{}) == nil {
+		s.reply(w, nil, refuse(proto.ErrForbidden))
+		return
+	}
 	var req proto.CreateAccountRequest
 	if err := s.read(w, r, AccountRequestBytes, &req); err != nil {
 		s.reply(w, nil, err)
@@ -946,6 +951,17 @@ func (s *Server) createAccount(w http.ResponseWriter, r *http.Request) {
 	}
 	res, err := s.Store.CreateAccount(req, s.now())
 	s.reply(w, res, err)
+}
+
+type signupDoor struct{}
+
+// SignupHandler is Handler for a second listener that only the operator can
+// reach. On a closed server it is the one place an account can be created.
+func (s *Server) SignupHandler() http.Handler {
+	h := s.Handler()
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), signupDoor{}, true)))
+	})
 }
 
 func (s *Server) loginParams(w http.ResponseWriter, r *http.Request) {

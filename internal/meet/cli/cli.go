@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -1137,6 +1138,14 @@ func serverCommand(ctx context.Context, a *args, stdin io.Reader, stdout io.Writ
 			s.EnablePush(apns)
 		}
 		s.TrustProxy = a.flags["behind-proxy"] != ""
+		s.Closed = a.flags["closed"] != ""
+		door := a.flags["signups"]
+		if door != "" {
+			host, _, err := net.SplitHostPort(door)
+			if ip := net.ParseIP(host); !s.Closed || err != nil || ip == nil || !ip.IsLoopback() {
+				return usage("--signups goes with --closed and takes a loopback address such as 127.0.0.1:7461.")
+			}
+		}
 		if v, given := a.flags["files-space"]; given {
 			if s.FilesSpace, err = space(v); err != nil {
 				return err
@@ -1151,6 +1160,15 @@ func serverCommand(ctx context.Context, a *args, stdin io.Reader, stdout io.Writ
 			return &client.Error{Code: "listen", Message: "Cannot listen on " + addr + "."}
 		}
 		startup := map[string]string{"listening": "http://" + l.Addr().String()}
+		if door != "" {
+			dl, err := net.Listen("tcp", door)
+			if err != nil {
+				return &client.Error{Code: "listen", Message: "Cannot listen on " + door + "."}
+			}
+			defer dl.Close()
+			go (&http.Server{Handler: s.SignupHandler(), ReadHeaderTimeout: 10 * time.Second}).Serve(dl)
+			startup["signups"] = "http://" + dl.Addr().String()
+		}
 		if mailer != nil {
 			startup["email"] = mailer.Describe()
 		}

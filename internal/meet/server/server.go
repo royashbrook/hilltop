@@ -39,6 +39,10 @@ type Server struct {
 	// Push tells phones that something happened. Nil, which is what a server
 	// without Apple keys has, sends nothing. EnablePush sets it.
 	Push *PushDispatcher
+	// Closed keeps strangers from starting anything here. Only a signed-in
+	// device may start a chat, and an account can be created only through
+	// SignupHandler. Joining with a link is unchanged.
+	Closed bool
 
 	epoch      string
 	hub        hub
@@ -313,6 +317,10 @@ func (s *Server) rate(key string, window time.Duration) *rate {
 }
 
 func (s *Server) createChat(w http.ResponseWriter, r *http.Request) {
+	if s.Closed && credential(r) == "" {
+		s.reply(w, nil, refuse(proto.ErrForbidden))
+		return
+	}
 	var req proto.CreateChat
 	if err := s.read(w, r, RequestBytes, &req); err != nil {
 		s.reply(w, nil, err)
