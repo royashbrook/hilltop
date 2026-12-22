@@ -389,6 +389,13 @@ func Run(ctx context.Context, name string, argv []string, stdin io.Reader, stdou
 	return 1
 }
 
+// ProfileName is the folder under ~/.local/share that holds the chats when
+// neither --profile nor HILLTOP_HOME says otherwise. A build that must keep
+// its chats apart from another build's sets it when the command is built:
+//
+//	go build -ldflags "-X github.com/marcus/hilltop/internal/meet/cli.ProfileName=hilltop-example"
+var ProfileName = "hilltop"
+
 func profileDir(a *args) string {
 	if d := a.flags["profile"]; d != "" {
 		return d
@@ -398,9 +405,9 @@ func profileDir(a *args) string {
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
-		return ".hilltop"
+		return "." + ProfileName
 	}
-	return filepath.Join(home, ".local", "share", "hilltop")
+	return filepath.Join(home, ".local", "share", ProfileName)
 }
 
 func run(ctx context.Context, name string, a *args, stdin io.Reader, stdout io.Writer) error {
